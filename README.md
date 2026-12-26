@@ -28,6 +28,16 @@ SurfaceGuard est une application complète qui analyse l'image d'une surface ou 
 
 ---
 
+## Démonstration vidéo
+
+Parcours complet de l'application, enregistré en direct : accueil, prédiction avec Grad-CAM, retour utilisateur, gestion d'erreur, analyse par lot, historique, informations du modèle et documentation de l'API.
+
+[![Aperçu de la démonstration (accéléré ×4)](assets/demo/apercu_demo.gif)](assets/demo/demo_video.mp4)
+
+*Aperçu accéléré (×4, 36 s). **[▶ Voir la vidéo complète (2 min 25, sans voix)](assets/demo/demo_video.mp4)** — le lecteur s'ouvre directement dans GitHub.*
+
+---
+
 ## Résumé
 
 Nous avons développé **SurfaceGuard**, une application web qui analyse l'image de la surface d'un équipement et indique s'il est en *état normal*, s'il présente un *défaut superficiel* ou un *défaut critique*, avec un niveau de confiance. Le modèle, un réseau **MobileNetV2** affiné avec **TensorFlow / Keras**, atteint **98,5 % d'accuracy** et un F1 macro de 0,98 sur un jeu de test de 202 images, contre 70,8 % et 0,28 pour un petit CNN de référence qui ne détecte aucun défaut.
@@ -49,6 +59,7 @@ Le projet présente aussi honnêtement ses limites : jeu de données petit et d�
 
 ## Sommaire
 
+0. [Démonstration vidéo](#démonstration-vidéo)
 1. [Livrables](#1-livrables)
 2. [Contexte et problématique](#2-contexte-et-problématique)
 3. [Objectifs de l'application](#3-objectifs-de-lapplication)
@@ -62,7 +73,8 @@ Le projet présente aussi honnêtement ses limites : jeu de données petit et d�
 11. [Installation et lancement](#11-installation-et-lancement)
 12. [Limites et perspectives](#12-limites-et-perspectives)
 13. [Structure du dépôt](#13-structure-du-dépôt)
-14. [Organisation du travail et références](#14-organisation-du-travail-et-références)
+14. [Glossaire](#14-glossaire)
+15. [Organisation du travail et références](#15-organisation-du-travail-et-références)
 
 ---
 
@@ -78,7 +90,7 @@ Le projet présente aussi honnêtement ses limites : jeu de données petit et d�
 | Tests de l'interface | [`interface/src/__tests__/`](interface/src/__tests__/) |
 | Résultats (matrices de confusion, courbes, Grad-CAM, comparaison) | [`results/`](results/) |
 | Captures d'écran de l'interface | [`results/captures/`](results/captures/) |
-| Présentation (10 diapositives) | [`presentation.pptx`](presentation.pptx) |
+| Vidéo de démonstration (2 min 25) | [`assets/demo/demo_video.mp4`](assets/demo/demo_video.mp4) |
 | Dépendances | [`backend/requirements.txt`](backend/requirements.txt), [`interface/package.json`](interface/package.json) |
 
 ## 2. Contexte et problématique
@@ -115,6 +127,18 @@ Utilisateur → Interface → API → Prétraitement → Modèle → Prédiction
 - Fournir des tests automatisés, un `README.md`, un `requirements.txt` et un code organisé.
 
 > **Critère de réussite choisi.** Dans un contexte industriel, rater un défaut critique est le pire cas. Nous suivons donc en priorité le **rappel de la classe « critique »**, en plus de l'accuracy et du F1 macro, qui tient compte du déséquilibre entre classes.
+
+### Choix technologiques et justification
+
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| Modèle | **MobileNetV2** pré-entraîné (ImageNet) | léger (2,3 M de paramètres), rapide sur CPU (≈ 100 ms), le transfert d'apprentissage compense la petite taille du jeu de données |
+| Framework | **TensorFlow / Keras 3** | exigé par le sujet, format `.keras` unique contenant architecture, poids et normalisation |
+| API | **FastAPI** | validation automatique, documentation Swagger générée, gestionnaires d'erreurs personnalisés |
+| Interface | **React 18 + Vite** | composants réutilisables, démarrage instantané, tests avec Vitest |
+| Historique | **SQLite** | module standard de Python : aucune installation, un seul fichier |
+| Explicabilité | **Grad-CAM** | fonctionne avec n'importe quel CNN, sans réentraîner, et montre *où* le modèle a regardé |
+| Entraînement | **Google Colab (GPU T4)** | GPU gratuit, notebook reproductible |
 
 ## 4. Données
 
@@ -227,7 +251,58 @@ flowchart LR
 | Historique | SQLite (module standard Python) | `backend/database.py` |
 | Tests | pytest (API), Vitest + Testing Library (interface) | `tests/`, `interface/src/__tests__/` |
 
-**Choix de conception**
+### 7.1 Déroulé d'une prédiction
+
+```mermaid
+sequenceDiagram
+    actor U as Utilisateur
+    participant UI as Interface React
+    participant API as API FastAPI
+    participant PRE as Prétraitement
+    participant MOD as Modèle Keras
+    participant DB as SQLite
+    U->>UI: choisit une image
+    UI->>API: POST /predict (multipart, ?gradcam=true)
+    API->>PRE: valider le fichier, convertir en RGB, redimensionner 224×224
+    PRE-->>API: tableau 224×224×3
+    API->>MOD: predict (le modèle est déjà en mémoire)
+    MOD-->>API: probabilités des 3 classes
+    opt carte demandée
+        API->>MOD: Grad-CAM sur la classe prédite
+        MOD-->>API: carte de chaleur superposée (PNG base64)
+    end
+    API->>DB: enregistrer les métadonnées (sans l'image)
+    API-->>UI: JSON (classe, confiance, top 3, probabilités, temps, message)
+    UI-->>U: résultat, jauge, graphique, Grad-CAM
+```
+
+### 7.2 Modules du backend
+
+| Fichier | Rôle | Éléments principaux |
+|---|---|---|
+| `backend/app.py` | application FastAPI et routes | `create_app()`, gestionnaires d'erreurs JSON, `build_message()`, constantes `LOW_CONFIDENCE = 0.70` et `MAX_BATCH = 20` |
+| `backend/preprocessing.py` | validation et prétraitement des images | `load_image()`, `preprocess()`, `preprocess_bytes()`, `InvalidImageError`, `ImageTooLargeError` |
+| `backend/model_service.py` | chargement et inférence | classe `Predictor` : `load()`, `predict()`, `gradcam()` ; TensorFlow importé seulement au chargement |
+| `backend/gradcam.py` | rendu de la carte de chaleur | palette de couleurs, superposition PNG encodée en base64 |
+| `backend/database.py` | historique et statistiques | classe `Database` : ajout, liste, retour utilisateur, `stats()` |
+
+### 7.3 Base de données
+
+Une seule table SQLite, `predictions`. **Aucune image n'est stockée** :
+
+| Colonne | Type | Contenu |
+|---|---|---|
+| `id` | INTEGER, clé primaire | identifiant de la prédiction |
+| `created_at` | TEXT | date et heure UTC |
+| `filename` | TEXT | nom du fichier envoyé |
+| `predicted_class` | TEXT | `critique`, `normal` ou `superficiel` |
+| `confidence` | REAL | probabilité de la classe prédite |
+| `probabilities` | TEXT (JSON) | probabilités des trois classes |
+| `processing_time_ms` | REAL | temps d'inférence |
+| `feedback` | TEXT | `correct`, `incorrect` ou vide |
+| `true_class` | TEXT | classe réelle indiquée par l'utilisateur (si incorrect) |
+
+### 7.4 Choix de conception
 - **Un seul prétraitement** partagé entre notebook et API (section 5).
 - **Modèle chargé une seule fois** au démarrage de l'API (gestionnaire `lifespan` de FastAPI), avec une inférence d'échauffement : les requêtes suivantes ne paient pas le coût du chargement.
 - **Pas de stockage des images** : seules les métadonnées de chaque prédiction (nom du fichier, classe, probabilités, temps) sont conservées dans l'historique.
@@ -279,6 +354,18 @@ curl -X POST "http://127.0.0.1:8000/predict?gradcam=true" -F "file=@samples/exem
 
 Dans l'analyse par lot, une image invalide n'interrompt pas le lot : elle est signalée dans la liste des résultats pendant que les autres sont traitées.
 
+**Configuration par variables d'environnement**
+
+| Variable | Valeur par défaut | Rôle |
+|---|---|---|
+| `MODEL_PATH` | `models/best_model.keras` | fichier du modèle |
+| `MODEL_INFO_PATH` | `models/model_info.json` | métadonnées affichées par `/model-info` |
+| `DB_PATH` | `backend/predictions.db` | base SQLite de l'historique |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | origines autorisées (séparées par des virgules) |
+| `VITE_API_URL` (interface) | `http://127.0.0.1:8000` | adresse de l'API |
+
+**Contraintes de l'API** : fichier ≤ 10 Mo, formats JPEG / PNG / BMP / WEBP, côté minimal 32 px, 20 images maximum par lot (au-delà : `400 too_many_files`), seuil d'incertitude à 70 % (`low_confidence: true` en dessous).
+
 ### Interprétabilité : Grad-CAM
 
 Pour chaque image, l'API peut renvoyer une carte de chaleur **Grad-CAM** : on calcule le gradient du score de la classe prédite par rapport aux activations de la dernière couche convolutive, on le moyenne par canal et on pondère les cartes d'activation. La zone rouge indique les régions qui ont le plus influencé la décision. Le calcul gère les deux architectures du projet (CNN simple et réseau imbriqué dans le modèle).
@@ -298,6 +385,17 @@ Application **React 18** (Vite) à quatre écrans obligatoires et deux écrans c
 | **3. Résultats** | classe prédite, confiance, trois classes les plus probables, graphique des probabilités, temps de traitement, message pour non-spécialiste, Grad-CAM, retour utilisateur |
 | **4. Infos modèle** | framework, architecture, classes, métriques, matrice de confusion, comparaison des modèles, limites, mention « produite par une intelligence artificielle » |
 | Complémentaires | analyse par lot ; historique avec export CSV et tableau de bord |
+
+**Structure du code de l'interface** (`interface/src/`)
+
+| Dossier / fichier | Contenu |
+|---|---|
+| `App.jsx` | barre latérale, navigation entre écrans, état partagé (dernier résultat, état du serveur) |
+| `api.js` | client HTTP (`fetch`) : prédiction, lot, historique, retour, statistiques, informations du modèle |
+| `constants.js` | classes, libellés, couleurs, validation des fichiers, formatage des pourcentages |
+| `pages/` | `Home`, `Predict`, `Results`, `Batch`, `History`, `ModelInfo` |
+| `components/` | `ClassBadge`, `ProbabilityChart`, `FeedbackBox`, `ServerStatus`, `Icons` |
+| `__tests__/` | 44 tests Vitest + Testing Library |
 
 ### 9.1 Accueil
 
@@ -340,6 +438,15 @@ Cet écran lit la route `/model-info` : framework, architecture, entrée attendu
 **Aide à la décision.** Lorsque la confiance est inférieure à 70 %, l'interface affiche : « le résultat est incertain, une inspection humaine est recommandée ». Les messages sont rédigés pour un non-spécialiste (« une inspection rapide par un technicien est recommandée » pour un défaut critique).
 
 ## 10. Tests et résultats
+
+### 10.0 Protocole d'évaluation et définition des métriques
+
+- Le **jeu de validation** sert à régler l'entraînement et à choisir le modèle (F1 macro) ; le **jeu de test** n'est utilisé qu'**une seule fois**, à la fin.
+- **Accuracy** : part des images correctement classées.
+- **Précision** d'une classe : parmi les images prédites dans cette classe, part de celles qui y appartiennent vraiment (mesure les fausses alertes).
+- **Rappel** d'une classe : parmi les images qui appartiennent à cette classe, part de celles qui sont retrouvées (mesure les défauts manqués).
+- **F1** : moyenne harmonique de la précision et du rappel ; **F1 macro** : moyenne des F1 des trois classes, qui donne le même poids à la classe rare « superficiel ».
+- **Matrice de confusion** : lignes = classe réelle, colonnes = classe prédite.
 
 ### 10.1 Résultats du modèle
 
@@ -430,7 +537,17 @@ pytest tests/ -v                    # 17 tests API (sans modèle ni dataset)
 cd interface && npm test            # 44 tests interface (API simulée)
 ```
 
-### 11.5 Parcours de démonstration
+### 11.5 Reproductibilité
+
+| Élément | Valeur |
+|---|---|
+| Graine du découpage | 42 (stratifié 70 / 15 / 15) |
+| Entraînement | TensorFlow 2.22.0, Keras 3.15.1, Python 3.13 (Colab, GPU T4) |
+| Environnement de test local | Python 3.12, TensorFlow 2.22.1 |
+| Fichiers produits par le notebook | `models/best_model.keras`, `models/baseline_model.keras`, `models/model_info.json`, `results/comparison.csv`, matrices de confusion, courbes, exemples Grad-CAM |
+| Vérification | le notebook recharge le modèle avec le code de l'API et compare 50 prédictions : 100 % d'accord |
+
+### 11.6 Parcours de démonstration
 
 1. Lancer l'API puis l'interface (11.1 et 11.2) et ouvrir <http://localhost:5173>.
 2. **Prédiction** → bouton « Exemple : défaut critique » → *Lancer la prédiction* : classe, confiance, top 3, graphique et Grad-CAM.
@@ -439,7 +556,7 @@ cd interface && npm test            # 44 tests interface (API simulée)
 5. Envoyer un fichier qui n'est pas une image pour voir la gestion d'erreur.
 6. **Historique & stats** puis **Infos modèle**.
 
-### 11.6 Dépannage
+### 11.7 Dépannage
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
@@ -475,6 +592,7 @@ cd interface && npm test            # 44 tests interface (API simulée)
 
 ```
 assets/logos/   logos de l'ENSET et de l'Université Hassan II
+assets/demo/    vidéo de démonstration (demo_video.mp4) et aperçu animé (apercu_demo.gif)
 backend/        API FastAPI (app.py), preprocessing.py, model_service.py, gradcam.py, database.py
 interface/      Interface React (Vite) : src/pages, src/components, src/__tests__
 models/         best_model.keras, baseline_model.keras, model_info.json
@@ -483,15 +601,27 @@ scripts/        prepare_dataset.py (téléchargement + regroupement des classes)
 tests/          test_api.py, conftest.py (pytest)
 samples/        images d'exemple (une par classe, issues du jeu de test)
 results/        matrices de confusion, courbes, comparison.csv, Grad-CAM, captures/
-presentation.pptx
 ```
 
-## 14. Organisation du travail et références
+## 14. Glossaire
+
+| Terme | Définition |
+|---|---|
+| **CNN** | réseau de neurones convolutif, adapté aux images |
+| **Transfert d'apprentissage** | réutiliser un réseau déjà entraîné sur un grand jeu (ImageNet) puis l'adapter à notre problème |
+| **Fine-tuning** | réentraîner tout ou partie du réseau pré-entraîné avec un petit taux d'apprentissage |
+| **Grad-CAM** | carte de chaleur montrant les zones de l'image qui ont le plus influencé la décision |
+| **Softmax** | fonction qui transforme les scores du réseau en probabilités dont la somme vaut 1 |
+| **Poids de classes** | coefficients qui donnent plus d'importance aux classes rares pendant l'entraînement |
+| **Training/serving skew** | différence de traitement des données entre l'entraînement et la production, source d'erreurs silencieuses |
+| **Rappel / précision** | défauts retrouvés / fausses alertes évitées (voir 10.0) |
+
+## 15. Organisation du travail et références
 
 | Membre | Parties principales |
 |---|---|
 | Hicham Ouaouche | préparation des données, notebook d'entraînement et évaluation des modèles, API FastAPI (prétraitement, chargement du modèle, Grad-CAM, base SQLite), tests de l'API, documentation |
-| Ait El Mahjoub Abdessamad | interface React (écrans, composants, design), client HTTP, tests de l'interface, images d'exemple, captures d'écran, présentation |
+| Ait El Mahjoub Abdessamad | interface React (écrans, composants, design), client HTTP, tests de l'interface, images d'exemple, captures d'écran, vidéo de démonstration |
 
 **Références**
 - Huang, Y., Qiu, C., Yuan, K. — jeu de données « Magnetic Tile Surface Defects » : <https://github.com/abin24/Magnetic-tile-defect-datasets>.
