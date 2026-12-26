@@ -1,0 +1,107 @@
+{
+  "framework": "TensorFlow 2.22.0 / Keras 3.15.1",
+  "architecture": "MobileNetV2 pré-entraîné (ImageNet) + GlobalAveragePooling + Dropout(0.3) + Dense softmax, fine-tuning complet (hors BatchNorm)",
+  "model_kind": "improved",
+  "classes": [
+    "critique",
+    "normal",
+    "superficiel"
+  ],
+  "input_size": [
+    224,
+    224,
+    3
+  ],
+  "normalization": "Pixels 0-255 ; mise à l'échelle dans le modèle (Rescaling 1/127.5 - 1)",
+  "metrics": {
+    "evaluated_on": "jeu de test (202 images)",
+    "accuracy": 0.9851,
+    "macro_f1": 0.9835,
+    "recall_critique": 0.9487,
+    "precision_critique": 0.9737,
+    "per_class": {
+      "critique": {
+        "precision": 0.9737,
+        "recall": 0.9487,
+        "f1-score": 0.961,
+        "support": 39.0
+      },
+      "normal": {
+        "precision": 0.9861,
+        "recall": 0.993,
+        "f1-score": 0.9895,
+        "support": 143.0
+      },
+      "superficiel": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        37,
+        2,
+        0
+      ],
+      [
+        1,
+        142,
+        0
+      ],
+      [
+        0,
+        0,
+        20
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "critique",
+      "normal",
+      "superficiel"
+    ],
+    "comparison": [
+      {
+        "modele": "CNN de référence",
+        "accuracy": 0.7079,
+        "f1_macro": 0.2779,
+        "rappel_critique": 0.0,
+        "precision_critique": 0.0,
+        "parametres": 249955,
+        "temps_entrainement_s": 96
+      },
+      {
+        "modele": "MobileNetV2 (amélioré)",
+        "accuracy": 0.9851,
+        "f1_macro": 0.9835,
+        "rappel_critique": 0.9487,
+        "precision_critique": 0.9737,
+        "parametres": 2261827,
+        "temps_entrainement_s": 507
+      }
+    ]
+  },
+  "dataset": {
+    "name": "Magnetic Tile Surface Defects",
+    "images": 1344,
+    "split": {
+      "train": 940,
+      "val": 202,
+      "test": 202
+    },
+    "per_class": {
+      "critique": 257,
+      "normal": 952,
+      "superficiel": 135
+    },
+    "note": "Les 6 types de défauts d'origine sont regroupés en 3 classes de gravité (choix de l'équipe)."
+  },
+  "limitations": [
+    "Entraîné sur un seul type de surface (carreaux magnétiques) : aucune garantie sur d'autres équipements.",
+    "Jeu de données petit (1344 images) et déséquilibré : seulement 135 exemples de défauts superficiels.",
+    "Le regroupement « superficiel / critique » est un choix de l'équipe, pas une norme industrielle.",
+    "Des images proches (même plaque) peuvent se trouver dans train et test : les scores peuvent être optimistes.",
+    "Sensible aux conditions d'éclairage et au cadrage différents de ceux du jeu d'entraînement."
+  ]
+}
