@@ -1,0 +1,3 @@
+modele,accuracy,f1_macro,rappel_critique,precision_critique,parametres,temps_entrainement_s
+CNN de référence,0.7079,0.2779,0.0,0.0,249955,96
+MobileNetV2 (amélioré),0.9851,0.9835,0.9487,0.9737,2261827,507
