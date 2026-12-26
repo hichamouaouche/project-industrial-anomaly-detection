@@ -15,6 +15,12 @@ export default function Home({ onStart }) {
         <button className="btn btn-primary btn-xl" onClick={onStart}>
           Analyser une image →
         </button>
+        <ul className="chips" aria-label="Technologies">
+          <li>MobileNetV2</li>
+          <li>Grad-CAM</li>
+          <li>API FastAPI</li>
+          <li>React</li>
+        </ul>
       </section>
 
       <section className="grid-2">

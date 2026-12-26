@@ -7,14 +7,15 @@ import ModelInfo from "./pages/ModelInfo.jsx";
 import Batch from "./pages/Batch.jsx";
 import History from "./pages/History.jsx";
 import ServerStatus from "./components/ServerStatus.jsx";
+import { IconHome, IconScan, IconResult, IconLayers, IconChart, IconChip, IconShield } from "./components/Icons.jsx";
 
 const TABS = [
-  { id: "home", label: "Accueil" },
-  { id: "predict", label: "Prédiction" },
-  { id: "results", label: "Résultats" },
-  { id: "batch", label: "Plusieurs images" },
-  { id: "history", label: "Historique & stats" },
-  { id: "model", label: "Infos modèle" },
+  { id: "home", label: "Accueil", Icon: IconHome },
+  { id: "predict", label: "Prédiction", Icon: IconScan },
+  { id: "results", label: "Résultats", Icon: IconResult },
+  { id: "batch", label: "Plusieurs images", Icon: IconLayers },
+  { id: "history", label: "Historique & stats", Icon: IconChart },
+  { id: "model", label: "Infos modèle", Icon: IconChip },
 ];
 
 export default function App() {
@@ -50,40 +51,42 @@ export default function App() {
   };
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand" onClick={() => setPage("home")} role="button" tabIndex={0}>
-          <span className="brand-mark" aria-hidden="true">◈</span> SurfaceGuard
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand" onClick={() => setPage("home")} role="button" tabIndex={0}
+             onKeyDown={(e) => e.key === "Enter" && setPage("home")}>
+          <span className="brand-mark"><IconShield width={20} height={20} /></span>
+          <span className="brand-name">SurfaceGuard</span>
         </div>
         <nav aria-label="Navigation principale">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={page === t.id ? "tab active" : "tab"}
-              onClick={() => setPage(t.id)}
-            >
-              {t.label}
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} className={page === id ? "tab active" : "tab"} onClick={() => setPage(id)}>
+              <Icon /> {label}
             </button>
           ))}
         </nav>
-        <ServerStatus status={status} />
-      </header>
+        <div className="sidebar-foot">
+          <ServerStatus status={status} />
+          <p>Prototype pédagogique · Deep Learning</p>
+        </div>
+      </aside>
 
-      <main>
-        {page === "home" && <Home onStart={() => setPage("predict")} />}
-        {page === "predict" && <Predict onResult={handleResult} serverState={status.state} />}
-        {page === "results" && (
-          <Results last={last} classes={classes} onNew={() => setPage("predict")} />
-        )}
-        {page === "batch" && <Batch serverState={status.state} />}
-        {page === "history" && <History />}
-        {page === "model" && <ModelInfo />}
-      </main>
-
-      <footer>
-        Projet intégrateur Deep Learning & Machine Learning · Les prédictions sont produites par une
-        intelligence artificielle et doivent être interprétées avec prudence.
-      </footer>
+      <div className="content">
+        <main>
+          {page === "home" && <Home onStart={() => setPage("predict")} />}
+          {page === "predict" && <Predict onResult={handleResult} serverState={status.state} />}
+          {page === "results" && (
+            <Results last={last} classes={classes} onNew={() => setPage("predict")} />
+          )}
+          {page === "batch" && <Batch serverState={status.state} />}
+          {page === "history" && <History />}
+          {page === "model" && <ModelInfo />}
+        </main>
+        <footer>
+          Projet intégrateur Deep Learning & Machine Learning · Les prédictions sont produites par une
+          intelligence artificielle et doivent être interprétées avec prudence.
+        </footer>
+      </div>
     </div>
   );
 }

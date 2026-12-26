@@ -4,6 +4,21 @@ import FeedbackBox from "../components/FeedbackBox.jsx";
 import ProbabilityChart from "../components/ProbabilityChart.jsx";
 import { classColor, pct } from "../constants.js";
 
+// Anneau de progression SVG : la confiance du modèle d'un coup d'œil.
+function ConfidenceRing({ value, color }) {
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r={r} className="ring-bg" />
+        <circle cx="60" cy="60" r={r} className="ring-fg" style={{ stroke: color }}
+                strokeDasharray={`${c * value} ${c}`} transform="rotate(-90 60 60)" />
+      </svg>
+      <span className="confidence-value" style={{ color }}>{pct(value, 1)}</span>
+    </div>
+  );
+}
+
 // Écran 3 : Résultats
 export default function Results({ last, classes, onNew }) {
   const [showCam, setShowCam] = useState(true);
@@ -46,18 +61,11 @@ export default function Results({ last, classes, onNew }) {
         <div className="card">
           <ClassBadge cls={result.predicted_class} large />
           <div className="confidence">
-            <span className="confidence-value" style={{ color: classColor(result.predicted_class) }}>
-              {pct(result.confidence, 1)}
-            </span>
-            <span className="muted"> de confiance</span>
-          </div>
-          <div className="meter" aria-hidden="true">
-            <div
-              style={{
-                width: `${result.confidence * 100}%`,
-                background: classColor(result.predicted_class),
-              }}
-            />
+            <ConfidenceRing value={result.confidence} color={classColor(result.predicted_class)} />
+            <div>
+              <div className="muted small">Niveau de confiance</div>
+              <div className="confidence-label">du modèle pour cette classe</div>
+            </div>
           </div>
 
           {result.low_confidence && (

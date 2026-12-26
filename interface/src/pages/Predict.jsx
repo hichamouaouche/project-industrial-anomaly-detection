@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { predict } from "../api.js";
+import { IconUpload } from "../components/Icons.jsx";
 import { CLASS_STYLE, EXAMPLES, MAX_FILE_MB, checkImageFile } from "../constants.js";
 
 // Écran 2 : Prédiction (sélection / dépôt d'image, aperçu, lancement)
@@ -92,7 +93,7 @@ export default function Predict({ onResult, serverState }) {
             <img src={previewUrl} alt="Image sélectionnée" className="preview" />
           ) : (
             <>
-              <div className="drop-icon" aria-hidden="true">⬆</div>
+              <div className="drop-icon" aria-hidden="true"><IconUpload width={34} height={34} /></div>
               <p>
                 <strong>Glissez une image ici</strong> ou cliquez pour parcourir
               </p>
