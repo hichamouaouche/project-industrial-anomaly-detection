@@ -44,7 +44,10 @@ export default function Batch({ serverState }) {
         <div className="alert alert-bad">L'API est injoignable : lancez le backend.</div>
       )}
       <div className="card">
-        <input type="file" multiple accept="image/jpeg,image/png,image/bmp,image/webp" onChange={onPick} />
+        <label className="btn btn-ghost file-pick">
+          Choisir des images
+          <input type="file" multiple accept="image/jpeg,image/png,image/bmp,image/webp" onChange={onPick} />
+        </label>
         <p className="muted">{files.length} image(s) sélectionnée(s) · maximum {MAX_FILES}</p>
         <button className="btn btn-primary" disabled={!files.length || loading} onClick={run}>
           {loading ? "Analyse en cours…" : "Analyser le lot"}
