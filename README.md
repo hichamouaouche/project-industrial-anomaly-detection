@@ -24,7 +24,7 @@ models/         best_model.keras, model_info.json (générés par le notebook)
 notebooks/      entrainement_evaluation.ipynb (modèle de référence + modèle amélioré)
 scripts/        prepare_dataset.py (téléchargement + regroupement des classes)
 tests/          test_api.py (pytest)
-samples/        images d'exemple (une par classe)
+samples/        images d'exemple (une par classe, tirées du jeu de test et bien classées)
 results/        matrice de confusion, courbes, comparison.csv, exemples Grad-CAM
 ```
 
@@ -78,12 +78,25 @@ En local : `python scripts/prepare_dataset.py`, puis exécuter le notebook avec 
 
 ### 4. Tests
 
+**API** (17 tests, `pytest`) :
+
 ```bash
 pip install -r backend/requirements.txt
 pytest tests/ -v
 ```
 
-Les tests utilisent un faux prédicteur : ils ne nécessitent ni le modèle ni le dataset.
+Ces tests utilisent un faux prédicteur : ils ne nécessitent ni le modèle ni le dataset.
+
+**Interface** (44 tests, Vitest + Testing Library) :
+
+```bash
+cd interface
+npm test
+```
+
+Ils couvrent le client HTTP, les composants, les 4 écrans, l'analyse par lot, l'historique et un parcours complet (accueil → image → prédiction → résultats), avec l'API simulée.
+
+Un test de bout en bout avec le vrai modèle a aussi été fait à la main : API lancée avec `best_model.keras`, interface ouverte dans le navigateur, prédiction d'une image avec Grad-CAM, retour utilisateur, historique et export CSV.
 
 ## API
 
