@@ -36,10 +36,7 @@ Utilisateur → Interface React → API FastAPI → Prétraitement → Modèle K
 
 | Livrable | Fichier |
 |---|---|
-| Rapport (Word) | [`rapport.docx`](rapport.docx) |
-| Rapport (PDF) | [`rapport.pdf`](rapport.pdf) |
 | Présentation (10 diapositives) | [`presentation.pptx`](presentation.pptx) |
-| Script de la vidéo (2 à 3 min) | [`docs/script_video.md`](docs/script_video.md) |
 | Notebook d'entraînement et d'évaluation | [`notebooks/entrainement_evaluation.ipynb`](notebooks/entrainement_evaluation.ipynb) |
 | Modèle retenu | `models/best_model.keras` (+ `baseline_model.keras`, `model_info.json`) |
 | API FastAPI | [`backend/`](backend/) |
@@ -314,6 +311,5 @@ scripts/        prepare_dataset.py (téléchargement + regroupement des classes)
 tests/          test_api.py, conftest.py (pytest)
 samples/        images d'exemple (une par classe, issues du jeu de test)
 results/        matrices de confusion, courbes, comparison.csv, Grad-CAM, captures/
-docs/           rapport.html (source du PDF), script_video.md
-rapport.docx · rapport.pdf · presentation.pptx
+presentation.pptx
 ```

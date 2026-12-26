@@ -18,3 +18,8 @@ dist/
 .env
 *.zip
 .DS_Store
+
+# Documents locaux (non versionnés)
+docs/
+rapport.docx
+rapport.pdf
