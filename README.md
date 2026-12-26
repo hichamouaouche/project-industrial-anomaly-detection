@@ -44,7 +44,7 @@ Si vous utilisez ces données, citez l'article des auteurs : *« Saliency of mag
 
 ## Installation
 
-### 1. Backend (Python 3.10 à 3.12 — TensorFlow ne gère pas encore les versions plus récentes)
+### 1. Backend (Python 3.10 à 3.13 ; le modèle a été entraîné avec TensorFlow 2.22, utilisez une version proche)
 
 ```bash
 cd backend
