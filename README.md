@@ -113,6 +113,31 @@ Les erreurs sont toujours renvoyées en JSON : `{"error": "<code>", "message": "
 - **Fonctions complémentaires** : Grad-CAM, historique en base SQLite, export CSV, analyse de plusieurs images, retour utilisateur (correct / incorrect), tableau de bord de statistiques.
 - Si la confiance est inférieure à 70 %, le résultat est signalé comme incertain.
 
+## Résultats
+
+Mesurés sur le **jeu de test** (202 images), utilisé une seule fois, après le choix du modèle sur la validation.
+Entraînement : Google Colab, GPU T4, TensorFlow 2.22.
+
+| Modèle | Accuracy | F1 macro | Rappel « critique » | Précision « critique » | Paramètres |
+|---|---|---|---|---|---|
+| CNN de référence | 70,8 % | 0,28 | 0 % | 0 % | 250 k |
+| **MobileNetV2 amélioré** (retenu) | **98,5 %** | **0,98** | **94,9 %** | **97,4 %** | 2,26 M |
+
+Matrice de confusion du modèle retenu (lignes : classe réelle) :
+
+| | prédit critique | prédit normal | prédit superficiel |
+|---|---|---|---|
+| **critique** (39) | 37 | 2 | 0 |
+| **normal** (143) | 1 | 142 | 0 |
+| **superficiel** (20) | 0 | 0 | 20 |
+
+À lire avec prudence :
+- Le CNN de référence ne détecte aucun défaut : il prédit toujours « normal », son accuracy ne fait que refléter la part de la classe majoritaire.
+- Le jeu de test contient seulement 20 défauts superficiels et 39 défauts critiques : une seule erreur change fortement les pourcentages.
+- Un score aussi élevé est probablement **optimiste** : le découpage est aléatoire et des images très proches (même plaque) peuvent se trouver à la fois dans l'entraînement et dans le test.
+
+Les courbes, matrices de confusion et exemples Grad-CAM sont dans `results/`.
+
 ## Choix techniques
 
 - Le prétraitement est dans un seul fichier (`backend/preprocessing.py`), utilisé à la fois par le notebook et l'API : aucune différence entre entraînement et production.
