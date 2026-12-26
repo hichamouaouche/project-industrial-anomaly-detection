@@ -1,0 +1,20 @@
+# données (re-téléchargeables avec scripts/prepare_dataset.py)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.db
+
+# Node
+node_modules/
+dist/
+
+# divers
+.env
+*.zip
+.DS_Store
